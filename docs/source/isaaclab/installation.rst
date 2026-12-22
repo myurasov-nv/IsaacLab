@@ -82,10 +82,10 @@ cover the default Newton and PyTorch training environment.
    * - Memory
      - RAM and VRAM needs depend on the task, number of parallel environments, and camera workload.
 
-This release uses Warp 1.17. Its prebuilt wheels include the CUDA components needed by Warp,
+This release uses Warp |warp_version|. Its prebuilt wheels include the CUDA components needed by Warp,
 so a separate CUDA Toolkit installation is not needed for standard wheel-based use. See
-`Warp installation <https://nvidia.github.io/warp/v1.17/user_guide/installation.html>`__ and
-`compatibility <https://nvidia.github.io/warp/v1.17/user_guide/compatibility.html>`__ for its
+`Warp installation <https://nvidia.github.io/warp/stable/user_guide/installation.html>`__ and
+`compatibility <https://nvidia.github.io/warp/stable/user_guide/compatibility.html>`__ for its
 platform and GPU requirements.
 
 Building optional CUDA extensions from source, such as ``flash-attn`` for RLinf,
@@ -94,9 +94,8 @@ See :ref:`rlinf-flash-attn-toolkit` for CUDA 13.0 setup and the GR00T SDPA alter
 
 .. hint::
 
-   The default environment also installs **PyTorch with CUDA 13.0**, which sets the driver
-   minimum above. Warp 1.17's CUDA 12 wheels alone can run with older drivers; meeting only
-   Warp's minimum is not enough for the default GPU training environment. See the
+   The Warp |warp_version| wheels and the default **PyTorch with CUDA 13.0** both need an R580
+   or newer driver. See the
    `PyTorch CUDA 13.0 requirements <https://pytorch.org/blog/pytorch-2-12-release-blog/>`__.
 
 Optional rendering

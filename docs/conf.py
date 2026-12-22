@@ -84,6 +84,7 @@ def _read_pinned_versions() -> dict:
 _pinned_versions = _read_pinned_versions()
 torch_version = _pinned_versions["torch"]
 torchvision_version = _pinned_versions["torchvision"]
+warp_version = _pinned_versions["warp"]
 ovrtx_version = _pinned_versions["ovrtx"]
 ovrtx_spec = f"=={ovrtx_version}" if ovrtx_version[0].isdigit() else ovrtx_version
 ovphysx_version = _pinned_versions["ovphysx"]
@@ -101,6 +102,7 @@ rst_prolog = f"""
 .. |isaaclab_wheel_version| replace:: {isaaclab_wheel_version}
 .. |torch_version| replace:: {torch_version}
 .. |torchvision_version| replace:: {torchvision_version}
+.. |warp_version| replace:: {warp_version}
 .. |ovrtx_spec| replace:: {ovrtx_spec}
 .. |ovrtx_docs_ref| replace:: {ovrtx_docs_ref}
 .. |ovphysx_version| replace:: {ovphysx_version}
