@@ -24,6 +24,10 @@ def stage_package(repo_root: Path, stage_dir: Path, version: str) -> None:
 
     shutil.copytree(repo_root / "examples", package_dir / "examples")
     shutil.copytree(repo_root / "source", package_dir / "source")
+    # Test suites stay in the checkout. Package modules named test, such as isaaclab.test, still ship.
+    shutil.rmtree(package_dir / "source" / "_isaaclab_testing", ignore_errors=True)
+    for test_dir in (package_dir / "source").glob("*/test"):
+        shutil.rmtree(test_dir)
     shutil.copytree(repo_root / "tools" / "template", package_dir / "tools" / "template")
     for script in (
         "scripts/reinforcement_learning/train.py",
