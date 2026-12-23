@@ -57,7 +57,7 @@ uv run isaaclab play --rl_library rsl_rl --task Isaac-Cartpole --checkpoint logs
 Resume example:
 
 ```bash
-uv run isaaclab train --rl_library rsl_rl --task Isaac-Cartpole --resume --load_run RUN_NAME --checkpoint model_100.pt
+uv run isaaclab train --rl_library rsl_rl --task Isaac-Cartpole --checkpoint logs/rsl_rl/cartpole/RUN_NAME/model_100.pt
 ```
 
 ## Programmatic API
