@@ -8,10 +8,13 @@
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+import tomllib
 
 
 def stage_package(repo_root: Path, stage_dir: Path, version: str) -> None:
@@ -71,6 +74,20 @@ def stage_package(repo_root: Path, stage_dir: Path, version: str) -> None:
         shutil.rmtree(egg_info_dir, ignore_errors=True)
     for bytecode_file in stage_dir.rglob("*.pyc"):
         bytecode_file.unlink()
+
+    # Projects generated from the wheel resolve with the checkout's uv settings. The wheel itself replaces the
+    # path sources, which point into the checkout.
+    with (repo_root / "pyproject.toml").open("rb") as file:
+        uv_config = tomllib.load(file)["tool"]["uv"]
+    project_settings = {key: uv_config.get(key, []) for key in ("environments", "index", "override-dependencies")}
+    project_settings["sources"] = {
+        name: source for name, source in uv_config.get("sources", {}).items() if "path" not in source
+    }
+    (package_dir / "tools" / "template" / "uv_settings.json").write_text(
+        json.dumps(project_settings, indent=2) + "\n", encoding="utf-8"
+    )
+    # Package-data globs skip hidden files, such as the project template's .gitignore and .vscode folder.
+    (stage_dir / "MANIFEST.in").write_text("graft src/isaaclab/tools/template\n", encoding="utf-8")
 
     subprocess.run(
         [

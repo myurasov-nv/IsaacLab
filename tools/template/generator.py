@@ -247,10 +247,20 @@ def _prepare_external_dependencies(specification: dict, project_dir: str) -> dic
         installed_version = specification.get("isaaclab_version")
         specification["isaaclab_release"] = installed_version.split("+", 1)[0] if installed_version else None
         specification["isaaclab_dependency"] = "isaaclab"
-        specification["isaaclab_environments"] = []
-        specification["isaaclab_indexes"] = []
-        specification["isaaclab_overrides"] = []
-        specification["isaaclab_sources"] = []
+        # The wheel ships the uv settings of the checkout it was built from. Without their overrides, the
+        # forwarded extras cannot be resolved together.
+        settings_path = os.path.join(os.path.dirname(TEMPLATE_DIR), "uv_settings.json")
+        settings = {}
+        if os.path.isfile(settings_path):
+            with open(settings_path, encoding="utf-8") as file:
+                settings = json.load(file)
+        specification["isaaclab_environments"] = settings.get("environments", [])
+        specification["isaaclab_indexes"] = settings.get("index", [])
+        specification["isaaclab_overrides"] = settings.get("override-dependencies", [])
+        specification["isaaclab_sources"] = [
+            {"name": name, "value": _format_toml_value(source)}
+            for name, source in sorted(settings.get("sources", {}).items())
+        ]
         optional_extras = specification.get("isaaclab_optional_extras")
         if optional_extras is None:
             optional_extras = importlib.metadata.distribution("isaaclab").metadata.get_all("Provides-Extra") or []

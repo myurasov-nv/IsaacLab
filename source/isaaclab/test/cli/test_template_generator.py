@@ -297,6 +297,8 @@ def test_generated_project_uses_active_source_checkout(tmp_path):
     assert project_config["tool"]["uv"]["override-dependencies"] == source_config["tool"]["uv"]["override-dependencies"]
     assert project_config["tool"]["uv"]["environments"] == source_config["tool"]["uv"]["environments"]
     assert sources["torch"] == source_config["tool"]["uv"]["sources"]["torch"]
+    # The project's own pre-commit end-of-file-fixer rewrites a file that ends with a blank line.
+    assert not (project_dir / "pyproject.toml").read_text().endswith("\n\n")
     assert "uses editable relative paths" in (project_dir / "README.md").read_text()
 
     # Path consumers must be able to build the dependency-only root, not just resolve its TOML.

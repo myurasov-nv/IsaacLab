@@ -9,11 +9,14 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+import tomllib
 
 pytestmark = pytest.mark.slow
 
 
-def test_installed_wheel(installed_wheel: tuple[Path, Path], wheel: Path, run: Callable[..., str]) -> None:
+def test_installed_wheel(
+    installed_wheel: tuple[Path, Path], wheel: Path, checkout: Path, run: Callable[..., str]
+) -> None:
     directory, python = installed_wheel
     output = run(str(python), "-c", "import isaaclab; print(isaaclab.__version__)", cwd=directory)
     assert output.strip() == wheel.name.split("-")[1]
@@ -58,6 +61,33 @@ assert importlib.util.find_spec('pytetwild') is None
     )
     output = run(str(python), "-m", "isaaclab", "--help", cwd=directory)
     assert "train" in output
+
+    # Projects generated from the wheel get the template's hidden files and the checkout's uv settings.
+    run(
+        str(python),
+        "-m",
+        "isaaclab",
+        "--new",
+        "--non_interactive",
+        "--name",
+        "wheel_project",
+        "--project_path",
+        str(directory / "projects"),
+        "--author",
+        "Isaac Lab",
+        cwd=directory,
+    )
+    project = directory / "projects" / "wheel_project"
+    assert (project / ".gitignore").is_file()
+    assert (project / ".vscode" / "tasks.json").is_file()
+    assert "editable relative paths" not in (project / "README.md").read_text()
+    with (project / "pyproject.toml").open("rb") as file:
+        generated = tomllib.load(file)["tool"]["uv"]
+    with (checkout / "pyproject.toml").open("rb") as file:
+        expected = tomllib.load(file)["tool"]["uv"]
+    for key in ("environments", "index", "override-dependencies"):
+        assert generated[key] == expected[key], key
+    assert generated["sources"]["torch"] == expected["sources"]["torch"]
 
 
 @pytest.mark.gpu
