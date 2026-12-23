@@ -227,7 +227,7 @@ recorded. Pair them with a capture-capable visualizer that runs headless next to
 
 .. code-block:: bash
 
-   uv run --extra video isaaclab train --rl_library rsl_rl --task Isaac-Cartpole --viz viser --video viz:newton
+   uv run --extra video --extra viser isaaclab train --rl_library rsl_rl --task Isaac-Cartpole --viz viser --video viz:newton
 
 Alternatively, record directly from a scene camera with ``source="sensor:<name>"``, which needs no
 visualizer.

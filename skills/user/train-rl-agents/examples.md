@@ -4,7 +4,7 @@
 
 Use these as starting points, then confirm the task's registered agent config exists.
 
-Training runs headless by default; omit any visualizer option for fastest training. To watch a run, pass `--viz newton` (or `--viz rerun,newton_gl,viser`). Use suffixless task names, for example `Isaac-Cartpole` instead of `Isaac-Cartpole-v0`.
+Training runs headless by default; omit any visualizer option for fastest training. To watch a run, pass `--viz newton` (or `--viz rerun,newton_gl,viser`, with `--extra rerun --extra viser` before `isaaclab`). Use suffixless task names, for example `Isaac-Cartpole` instead of `Isaac-Cartpole-v0`.
 
 RSL-RL:
 
