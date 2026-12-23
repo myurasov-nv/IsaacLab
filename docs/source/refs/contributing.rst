@@ -1130,7 +1130,7 @@ or pruning tests. It maintains the detailed criteria for deciding whether a test
   Preserve distinct edge cases and independent API, physical, backend-parity, and packaging contracts.
   A slow test or similar-looking assertions alone are not evidence of duplication.
 * Run the narrowest relevant test first. If an optional dependency is missing, identify its project extra
-  and retry with ``uv run --extra <extra> python -m pytest ...``.
+  and retry with ``uv run --extra test --extra <extra> python -m pytest ...``.
   For changes intended to reduce test time, measure before and after on the same machine and separate
   kernel compilation from execution time.
 * Mark tests for the CI selections they belong to, such as ``ov`` when the test runs or imports
@@ -1144,16 +1144,19 @@ Use the same commands on Linux and Windows:
 .. code-block:: bash
 
    # Run a particular test
-   uv run python -m pytest source/isaaclab/test/utils/test_circular_buffer.py::test_reset
+   uv run --extra test python -m pytest source/isaaclab/test/utils/test_circular_buffer.py::test_reset
 
    # Run all tests in a particular file
-   uv run python -m pytest source/isaaclab/test/utils/test_circular_buffer.py
+   uv run --extra test python -m pytest source/isaaclab/test/utils/test_circular_buffer.py
 
    # Run source-package tests through the repository test runner
-   uv run python tools/run_all_tests.py
+   uv run --extra test python tools/run_all_tests.py
 
-   # Run tooling tests under tools/
-   uv run isaaclab --test
+   # Run the test suite under scripts/ and source/ as CI does, one pytest process per file
+   uv run --extra test isaaclab --test
+
+   # Run a tooling test under tools/; --noconftest keeps tools/conftest.py from running the suite instead
+   uv run --extra test python -m pytest --noconftest tools/test_crash_journal.py
 
 All of these commands exit with a nonzero code when tests fail, so a test
 failure fails the invoking shell or CI step as well.

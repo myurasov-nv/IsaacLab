@@ -264,7 +264,7 @@ def cli() -> None:
         "-t",
         "--test",
         nargs=argparse.REMAINDER,
-        help="Run the repository tooling tests under tools/ with pytest.",
+        help="Run the test suite under scripts/ and source/, one pytest process per file (needs the test extra).",
     )
     parser.add_argument(
         "-o",
