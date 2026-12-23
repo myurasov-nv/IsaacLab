@@ -173,7 +173,10 @@ class PbtAlgoObserver(AlgoObserver):
             - On distributed runs, assigns a fresh master port and forwards
               distributed args to ``torch.distributed.run``.
         """
-        cli_args = sys.argv
+        # sys.argv only holds the Hydra overrides by now; restart the script, or -m and its module, with its original
+        # arguments, leaving out interpreter options such as the -u that torchrun passes to each worker
+        argv = sys.orig_argv
+        cli_args = argv[argv.index(sys.argv[0]) if sys.argv[0] in argv else argv.index("-m") :]
         print(f"previous command line args: {cli_args}")
 
         SKIP = ["checkpoint"]
@@ -207,9 +210,8 @@ class PbtAlgoObserver(AlgoObserver):
         if self.distributed_args.distributed:
             self.distributed_args.master_port = str(pbt_utils.find_free_port())
             command.extend(self.distributed_args.get_args_list())
-        command += [modified_args[0]]
+        command += modified_args
         command.extend(self.env_args.get_args_list())
-        command += modified_args[1:]
         if self.distributed_args.distributed:
             command += ["--distributed"]
 

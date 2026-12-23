@@ -730,6 +730,54 @@ def test_run_backend_restores_sys_argv_after_training(monkeypatch) -> None:
     assert sys.argv == original_argv
 
 
+@pytest.mark.parametrize(
+    ("interpreter", "script"),
+    [
+        (["/venv/bin/python", "/venv/bin/isaaclab"], "/venv/bin/isaaclab"),
+        # python -m sets sys.argv[0] to the module's file, which the command line does not contain
+        (["/venv/bin/python", "-m", "isaaclab"], "/src/isaaclab/__main__.py"),
+    ],
+    ids=["console_script", "module"],
+)
+def test_pbt_restart_reruns_the_training_command_with_new_params(monkeypatch, interpreter, script) -> None:
+    """A replaced PBT policy restarts its training command with the new checkpoint and hyperparameters."""
+    pytest.importorskip("rl_games")
+    from isaaclab_rl.entrypoints.backends import train_rl_games
+    from isaaclab_rl.rl_games.pbt import pbt
+
+    overrides = ["agent.pbt.enabled=true", "agent.params.config.learning_rate=0.0005"]
+    train_args = ["--task", "Isaac-Task", "--max_iterations", "5000", *overrides]
+    launch = ["train", "--rl_library", "rl_games", *train_args]
+    monkeypatch.setattr(sys, "orig_argv", [*interpreter, *launch])
+    monkeypatch.setattr(sys, "argv", [script, *launch])
+    # the backend receives the arguments after the library; parsing leaves only the Hydra overrides in sys.argv
+    args_cli = train_rl_games._parse_args(train_args)
+    agent_cfg = {
+        "pbt": {"directory": "/shared", "mutation": {"agent.params.config.learning_rate": "mutate_float"}},
+        "params": {"config": {"device": "cpu", "learning_rate": 0.0005}},
+    }
+    observer = pbt.PbtAlgoObserver(agent_cfg, args_cli)
+    observer.algo = SimpleNamespace(writer=mock.Mock())
+    commands = []
+    monkeypatch.setattr(os, "execv", lambda path, command: commands.append(command))
+    # keeps environment values out of the test output
+    monkeypatch.setattr(pbt.pbt_utils, "dump_env_sizes", lambda: None)
+    # the restart removes duplicate PATH entries in place; keep that out of the real environment
+    monkeypatch.setattr(os, "environ", os.environ.copy())
+
+    observer._restart_with_new_params({"agent.params.config.learning_rate": 0.0004}, "/shared/ws/000/000012.pth")
+
+    (command,) = commands
+    prefix = [sys.executable, *interpreter[1:], *launch[:3]]
+    assert command[: len(prefix)] == prefix
+    restarted = train_rl_games._parse_args(command[len(prefix) :])
+    assert restarted.task == "Isaac-Task"
+    assert restarted.max_iterations == 5000
+    assert restarted.num_envs is None
+    assert restarted.checkpoint == "/shared/ws/000/000012.pth"
+    assert sys.argv[1:] == ["agent.pbt.enabled=true", "agent.params.config.learning_rate=0.0004"]
+
+
 def test_play_request_uses_unified_checkpoint_argument(monkeypatch) -> None:
     """Playback requests map shared fields, including the checkpoint, to CLI arguments."""
     received: list[str] = []
