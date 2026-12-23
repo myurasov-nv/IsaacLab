@@ -13,6 +13,7 @@ Usage::
 
     cli.py check [<base-ref>] [--include-worktree]      # PR gate, run by pre-commit and CI
     cli.py compile                                      # nightly: bump, build CHANGELOG.rst, re-lock
+    cli.py check-lock                                   # PR gate: the nightly can re-lock uv.lock
 """
 
 from __future__ import annotations
@@ -279,12 +280,19 @@ def sync_lock() -> None:
     after = (REPO_ROOT / "uv.lock").read_text(encoding="utf-8")
     diff = run("git", "diff", "--no-color", "-U0", "--", "uv.lock")
     moved = [line for line in diff.splitlines() if line[:1] in "+-" and not line.startswith(("+++", "---"))]
+    old, new = without_local_versions(before), without_local_versions(after)
     # Only version lines may move, which rejects a uv release that re-serializes the file, and only local
     # packages' versions may change, which rejects a moved dependency pin.
-    if any(not line[1:].startswith("version = ") for line in moved) or (
-        without_local_versions(before) != without_local_versions(after)
-    ):
-        raise RuntimeError("uv lock changed more than package versions")
+    if any(not line[1:].startswith("version = ") for line in moved) or old != new:
+        # Name what moved, so the log says what to re-lock without a local re-run. Entries are compared
+        # whole, since a package can have several (one per version).
+        names = {package["name"] for package in old["package"] if package not in new["package"]}
+        names |= {package["name"] for package in new["package"] if package not in old["package"]}
+        what = ", ".join(sorted(names)) or ("its header" if old != new else "its formatting")
+        raise RuntimeError(
+            f"uv lock changed more than package versions: {what};"
+            " re-lock with the pinned uv so that only versions move (one entry: `uv lock -P <package>==<version>`)"
+        )
 
 
 def cmd_compile(args: argparse.Namespace) -> int:
@@ -327,6 +335,28 @@ def cmd_compile(args: argparse.Namespace) -> int:
     return int(failed)
 
 
+def cmd_check_lock(args: argparse.Namespace) -> int:
+    """PR gate: bump every package and re-lock ``uv.lock`` as the nightly compile does, then roll back.
+
+    Returns 1 if the re-lock fails or changes more than the local versions, as after a hand edit or with a
+    lock written by another uv, which the nightly would otherwise only report after the merge.
+    """
+    # Rolling back restores HEAD, so start clean to never discard local work.
+    if run("git", "status", "--porcelain"):
+        print("::error::check-lock needs a clean checkout; commit or stash local changes first", file=sys.stderr)
+        return 1
+    try:
+        for pkg in packages():
+            run("uv", "version", "--project", pkg, "--bump", "patch", "--frozen")
+        sync_lock()
+    except (subprocess.CalledProcessError, RuntimeError) as e:
+        print(f"::error::uv.lock: {getattr(e, 'stderr', None) or e}", file=sys.stderr)
+        return 1
+    finally:
+        run("git", "checkout", "HEAD", "--", "uv.lock", *(pkg / "pyproject.toml" for pkg in packages()))
+    return 0
+
+
 # ---------------------------------------------------------------------------------------------------
 # entry point
 # ---------------------------------------------------------------------------------------------------
@@ -346,6 +376,8 @@ def main() -> None:
     check.set_defaults(func=cmd_check)
     compile_parser = sub.add_parser("compile", help="Bump versions, build CHANGELOG.rst entries and re-lock.")
     compile_parser.set_defaults(func=cmd_compile)
+    check_lock = sub.add_parser("check-lock", help="PR gate: the nightly can re-lock uv.lock for new versions.")
+    check_lock.set_defaults(func=cmd_check_lock)
     args = parser.parse_args()
     sys.exit(args.func(args))
 
