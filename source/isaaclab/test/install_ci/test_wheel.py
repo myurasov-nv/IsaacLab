@@ -22,6 +22,7 @@ def test_installed_wheel(installed_wheel: tuple[Path, Path], wheel: Path, run: C
         "-c",
         """
 import importlib.util
+from importlib.metadata import distribution
 from pathlib import Path
 import isaaclab
 from isaaclab import _deprioritize_prebundle_paths
@@ -37,6 +38,8 @@ import isaaclab_tasks
 assert list(isaaclab.__path__) == [str(Path(isaaclab.__file__).parent)]
 assert all(program.path.is_file() for program in (*DEMOS, *EXAMPLES))
 assert (ISAACLAB_ROOT / 'tools/template/cli.py').is_file()
+license_files = {f.name for f in distribution('isaaclab').files if f.parts[0].endswith('.dist-info')}
+assert {'LICENSE', 'LICENSE-mimic'} <= license_files
 assert all((ISAACLAB_ROOT / script).is_file() for script in (
     'scripts/reinforcement_learning/train.py',
     'scripts/reinforcement_learning/train_multigpu.py',

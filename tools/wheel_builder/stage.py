@@ -65,6 +65,10 @@ def stage_package(repo_root: Path, stage_dir: Path, version: str) -> None:
         shutil.rmtree(inner_package)
         shutil.rmtree(extension_dir / "data", ignore_errors=True)
 
+    # Setuptools adds the license texts at the stage root to the wheel's dist-info/licenses folder.
+    for license_file in ("LICENSE", "LICENSE-mimic"):
+        shutil.copy2(repo_root / license_file, stage_dir / license_file)
+
     for cache_dir in sorted(stage_dir.rglob("__pycache__"), reverse=True):
         shutil.rmtree(cache_dir, ignore_errors=True)
     for egg_info_dir in sorted(stage_dir.rglob("*.egg-info"), reverse=True):
