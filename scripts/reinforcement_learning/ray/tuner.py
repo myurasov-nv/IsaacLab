@@ -134,7 +134,8 @@ class IsaacLabTuneTrainable(tune.Trainable):
             print(f"[INFO]: Tuner recovered experiment info {experiment}")
             self.experiment_name = experiment["experiment_name"]
             self.isaac_logdir = experiment["logdir"]
-            self.tensorboard_logdir = self.isaac_logdir + "/" + self.experiment_name
+            # RL-Games logs the run's full path as its experiment name, the other libraries the run's name
+            self.tensorboard_logdir = os.path.join(self.isaac_logdir, self.experiment_name)
             self.done = False
 
         if self.proc is None:
