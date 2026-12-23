@@ -105,7 +105,8 @@ Quick Start
 -----------
 
 Pass ``--viz`` to any train command to launch a visualizer. ``--visualizer`` is an equivalent
-alias.
+alias. Viser and Rerun are optional extras: add ``--extra viser`` or ``--extra rerun`` before
+``isaaclab``.
 
 .. tab-set::
 
@@ -117,10 +118,10 @@ alias.
           uv run isaaclab train --rl_library rsl_rl --task Isaac-Cartpole --viz newton
 
           # Viser: browser-based viewer
-          uv run isaaclab train --rl_library rsl_rl --task Isaac-Cartpole --viz viser
+          uv run --extra viser isaaclab train --rl_library rsl_rl --task Isaac-Cartpole --viz viser
 
           # Multiple visualizers simultaneously (comma-separated, no spaces)
-          uv run isaaclab train --rl_library rsl_rl --task Isaac-Cartpole --viz viser,newton
+          uv run --extra viser isaaclab train --rl_library rsl_rl --task Isaac-Cartpole --viz viser,newton
 
 .. note::
 
@@ -201,7 +202,7 @@ Task entry points perform this selection through ``resolve_task_config``:
 
 .. code-block:: bash
 
-   uv run isaaclab train --rl_library rsl_rl --task Isaac-Cartpole visualizer=viser,newton
+   uv run --extra viser isaaclab train --rl_library rsl_rl --task Isaac-Cartpole visualizer=viser,newton
 
 ``--viz viser,newton`` is equivalent. Task composition selects the backends inside
 ``VisualizerCfg.backend`` before launch; launch creates each viewer with the shared settings.
@@ -932,7 +933,7 @@ The Rerun web viewer may slow down or crash with many environments. Reduce load 
 
       .. code-block:: bash
 
-          uv run isaaclab train --rl_library rsl_rl --task Isaac-Cartpole --viz rerun --num_envs 512
+          uv run --extra rerun isaaclab train --rl_library rsl_rl --task Isaac-Cartpole --viz rerun --num_envs 512
 
 **Rerun: blank page until the first payload loads**
 
