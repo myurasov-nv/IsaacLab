@@ -339,7 +339,7 @@ Reach tasks' :data:`~isaaclab_experimental.mdp2.mdp.step_threshold` switches at 
 quantity that :data:`~isaaclab_experimental.mdp2.mdp.interpolate` ramps with the curriculum, while ``weight`` stays the
 value that ``tune`` changes. A resumed run continues the curricula: ``MDP2Env.checkpoint`` returns ``mdp2.steps`` and
 the term state declared ``State(checkpoint=True)``, and ``MDP2Env.restore`` copies it back in place. RSL-RL training
-keeps it in its checkpoints and restores it on ``--resume``.
+keeps it in its checkpoints and restores it when training resumes from a checkpoint (``--checkpoint``).
 
 ``MDP2EnvCfg.verify_capture = 20`` checks a task for such mistakes: before building, it steps the task uncaptured and
 captured from the same seed and actions, on reproducible physics where the backend offers it, and raises at the first
