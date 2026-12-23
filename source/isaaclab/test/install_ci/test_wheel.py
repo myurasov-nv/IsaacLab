@@ -46,6 +46,7 @@ assert all((ISAACLAB_ROOT / script).is_file() for script in (
     'scripts/tools/replay_demos.py',
 ))
 assert (Path(isaaclab.__file__).parent / 'examples/assets/nvidia_logo_domino_poses.pth').is_file()
+assert not any(ISAACLAB_ROOT.rglob('test_*.py'))
 assert importlib.util.find_spec('pytetwild') is None
 """,
         cwd=directory,
