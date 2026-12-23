@@ -107,6 +107,7 @@ def create_test_articulation(
         articulation, "_ALL_JOINT_INDICES", wp.array(np.arange(num_joints, dtype=np.int32), device=device)
     )
     object.__setattr__(articulation, "_ALL_ENV_MASK", wp.ones((num_instances,), dtype=wp.bool, device=device))
+    object.__setattr__(articulation, "_index_env_mask", wp.zeros((num_instances,), dtype=wp.bool, device=device))
     object.__setattr__(articulation, "_ALL_JOINT_MASK", wp.ones((num_joints,), dtype=wp.bool, device=device))
     object.__setattr__(articulation, "_ALL_BODY_MASK", wp.ones((num_bodies,), dtype=wp.bool, device=device))
     object.__setattr__(articulation, "_ALL_FIXED_TENDON_INDICES", wp.array([], dtype=wp.int32, device=device))
@@ -178,6 +179,7 @@ def create_test_rigid_object(
         rigid_object, "_ALL_BODY_INDICES", wp.array(np.arange(num_bodies, dtype=np.int32), device=device)
     )
     object.__setattr__(rigid_object, "_ALL_ENV_MASK", wp.ones((num_instances,), dtype=wp.bool, device=device))
+    object.__setattr__(rigid_object, "_index_env_mask", wp.zeros((num_instances,), dtype=wp.bool, device=device))
     object.__setattr__(rigid_object, "_ALL_BODY_MASK", wp.ones((num_bodies,), dtype=wp.bool, device=device))
 
     # set information about rigid body into data
@@ -238,6 +240,8 @@ def create_test_collection(
     object.__setattr__(collection, "_ALL_BODY_INDICES", wp.array(np.arange(num_bodies, dtype=np.int32), device=device))
     object.__setattr__(collection, "_ALL_ENV_MASK", wp.ones((num_instances,), dtype=wp.bool, device=device))
     object.__setattr__(collection, "_ALL_BODY_MASK", wp.ones((num_bodies,), dtype=wp.bool, device=device))
+    object.__setattr__(collection, "_index_env_mask", wp.zeros((num_instances,), dtype=wp.bool, device=device))
+    object.__setattr__(collection, "_index_body_mask", wp.zeros((num_bodies,), dtype=wp.bool, device=device))
 
     # Temporary 2D wrench buffer for write_data_to_sim
     object.__setattr__(

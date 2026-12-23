@@ -284,3 +284,32 @@ def test_mock_ovphysx_binding_reads_latest_data_without_optional_runtime(monkeyp
 
     binding.write(latest)
     np.testing.assert_array_equal(read_binding(), latest)
+
+
+# The suites also time deprecated methods.
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+@pytest.mark.parametrize("component", ("articulation", "rigid_object", "rigid_object_collection"))
+def test_newton_method_targets_run_every_declared_method(monkeypatch, component) -> None:
+    """Each Newton method target should run every declared method in every mode, as the runner's preflight does."""
+    from isaaclab.benchmark.asset_suites import (
+        get_asset_benchmark_adapter,
+        get_asset_benchmark_suite,
+        resolve_method_benchmarks,
+    )
+
+    _hide_app_launcher(monkeypatch)
+    adapter = get_asset_benchmark_adapter("newton_mjwarp", component)
+    config = replace(
+        _CONFIG,
+        num_bodies=1 if component == "rigid_object" else _CONFIG.num_bodies,
+        num_joints=_CONFIG.num_joints if component == "articulation" else 0,
+    )
+    request = SimpleNamespace(launcher_args=None, check_shapes=True)
+
+    with newton_runtime.open_asset_targets(adapter, request, config, config) as targets:
+        for definition in resolve_method_benchmarks(get_asset_benchmark_suite(component), adapter):
+            method = getattr(targets.method_target, definition.method_name)
+            for generate_inputs in definition.input_generators.values():
+                if definition.prepare_target is not None:
+                    definition.prepare_target(targets.method_target)
+                method(**generate_inputs(config))
