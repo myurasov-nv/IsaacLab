@@ -72,3 +72,16 @@ jobs:
           fi
           bash "$GITHUB_WORKSPACE/.github/actions/_lib/with-python-package-retries.sh" pip install pytest
           python3 -m pytest tools/changelog/test/ -q
+
+      - name: Verify the nightly compile can re-lock uv.lock
+        # The nightly compile bumps package versions, re-locks and stops if
+        # anything else in uv.lock moves, as after a hand edit or with a lock
+        # another uv wrote. check-lock applies that rule here, with the same
+        # uv, before the merge. Only an unchanged uv.lock skips it: if the
+        # diff itself fails, the check still runs.
+        run: |
+          if git diff --quiet FETCH_HEAD...HEAD -- uv.lock; then
+            echo "PR does not change uv.lock; skipping."
+            exit 0
+          fi
+          python3 tools/changelog/cli.py check-lock

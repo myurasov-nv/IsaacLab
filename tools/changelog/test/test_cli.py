@@ -178,11 +178,12 @@ def test_compile_stages_only_its_outputs(repo, monkeypatch):
     }
 
 
-def test_compile_refuses_a_dirty_checkout(repo, monkeypatch):
+@pytest.mark.parametrize("command", ["cmd_compile", "cmd_check_lock"])
+def test_compile_and_check_lock_refuse_a_dirty_checkout(repo, monkeypatch, command):
     write(repo, {FRAGMENTS + "a.fixed.rst": "* Fixed x.\n", "notes.txt": "local work"})
     run = cli.run
     monkeypatch.setattr(cli, "run", lambda *cmd, env=None: run(*cmd) if cmd[0] == "git" else pytest.fail(f"ran {cmd}"))
-    assert cli.cmd_compile(argparse.Namespace()) == 1
+    assert getattr(cli, command)(argparse.Namespace()) == 1
     assert (repo / "notes.txt").read_text() == "local work"
 
 
@@ -190,20 +191,23 @@ ROOT = '\n[[package]]\nname = "root"\nversion = "{}"\nsource = {{ virtual = "." 
 
 
 @pytest.mark.parametrize(
-    ("base", "relocked", "lock_fails", "package_without_fragments"),
+    ("base", "relocked", "lock_fails", "package_without_fragments", "named"),
     [
-        (lock(), lock(header="version = 1\nrevision = 3\n"), False, True),
+        (lock(), lock(header="version = 1\nrevision = 3\n"), False, True, "versions: its header"),
         (
             lock() + ROOT.format("0.1.0"),
             lock(pkg="1.0.1") + ROOT.format("0.2.0"),
             False,
             False,
+            "versions: root",
         ),  # only versions move
-        (lock(), lock(pkg="1.0.1"), True, False),
+        (lock(), lock(pkg="1.0.1"), True, False, "resolution failed"),
     ],
     ids=["re-serialized", "non-local-version-moved", "uv-lock-failed"],
 )
-def test_compile_aborts_when_the_relock_fails(repo, monkeypatch, base, relocked, lock_fails, package_without_fragments):
+def test_compile_aborts_when_the_relock_fails(
+    repo, monkeypatch, capsys, base, relocked, lock_fails, package_without_fragments, named
+):
     write(repo, {"uv.lock": base, FRAGMENTS + "a.fixed.rst": "* Fixed x.\n", "source/other/changelog.d/b.skip": ""})
     (repo / FRAGMENTS / ".gitkeep").unlink()
     if package_without_fragments:
@@ -218,6 +222,26 @@ def test_compile_aborts_when_the_relock_fails(repo, monkeypatch, base, relocked,
     fake_tools(repo, monkeypatch, relocked, lock_fails=lock_fails)
     assert cli.cmd_compile(argparse.Namespace()) == 1
     assert git(repo, "status", "--porcelain") == ""
+    assert named in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("relocked", "lock_fails", "status", "named"),
+    [
+        (lock(pkg="1.0.1"), False, 0, ""),
+        (lock(pkg="1.0.1", header="version = 1\nrevision = 3\n"), False, 1, "versions: its header"),
+        (lock(pkg="1.0.1"), True, 1, "resolution failed"),
+    ],
+    ids=["versions-only", "re-serialized", "uv-lock-failed"],
+)
+def test_check_lock_rolls_back_and_fails_on_more_than_versions(
+    repo, monkeypatch, capsys, relocked, lock_fails, status, named
+):
+    fake_tools(repo, monkeypatch, relocked, lock_fails=lock_fails)
+    assert cli.cmd_check_lock(argparse.Namespace()) == status
+    assert git(repo, "status", "--porcelain") == ""
+    err = capsys.readouterr().err
+    assert (named in err) if named else err == ""
 
 
 @pytest.mark.skipif(not (shutil.which("uv") and shutil.which("uvx")), reason="needs uv and uvx")
