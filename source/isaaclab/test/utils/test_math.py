@@ -1153,13 +1153,15 @@ def test_euler_xyz_from_quat():
     ids=["along_up_axis_y", "along_negative_up_axis"],
 )
 def test_create_rotation_matrix_from_view_lookat_along_up_axis(device, eye, up_axis):
-    """Camera looking along (or against) the up axis should return a valid orthonormal frame."""
+    """Camera looking along (or against) the up axis, or slightly off it, should return a valid orthonormal frame."""
     eyes = torch.tensor([eye], device=device)
-    targets = torch.tensor([[0.0, 0.0, 0.0]], device=device)
+    # targets on the axis and 5e-7, 5e-6 and 2e-5 rad off it, as seen from the eye 5 m away
+    targets = torch.tensor([[0.0, 0.0, 0.0], [2.5e-6, 0.0, 0.0], [2.5e-5, 0.0, 0.0], [1e-4, 0.0, 0.0]], device=device)
     R = math_utils.create_rotation_matrix_from_view(eyes, targets, up_axis=up_axis, device=device)
-    identity = torch.eye(3, device=device).expand(1, 3, 3)
+    identity = torch.eye(3, device=device).expand(4, 3, 3)
     torch.testing.assert_close(R @ R.transpose(-1, -2), identity, atol=1e-5, rtol=1e-5)
-    torch.testing.assert_close(torch.linalg.det(R), torch.ones(1, device=device), atol=1e-5, rtol=1e-5)
+    torch.testing.assert_close(torch.linalg.det(R), torch.ones(4, device=device), atol=1e-5, rtol=1e-5)
+    assert torch.isfinite(math_utils.quat_from_matrix(R)).all()
 
 
 @pytest.mark.parametrize("device", test_devices())
@@ -1188,7 +1190,7 @@ def test_quat_from_matrix_invalid_returns_nan(device, diagonal):
 
 @pytest.mark.parametrize("device", test_devices())
 def test_create_rotation_matrix_from_view_standard(device):
-    """Off-axis and along-up float64 eyes give a float64 orthonormal frame whose z-axis points back to the eye."""
+    """Off-axis and along-up float64 eyes give the expected float64 orthonormal frames."""
     eyes = torch.tensor([[3.0, 0.0, 4.0], [0.0, 0.0, 5.0]], device=device, dtype=torch.float64)
     targets = torch.zeros(2, 3, device=device, dtype=torch.float64)
     R = math_utils.create_rotation_matrix_from_view(eyes, targets, up_axis="Z", device=device)
@@ -1196,9 +1198,14 @@ def test_create_rotation_matrix_from_view_standard(device):
     identity = torch.eye(3, device=device, dtype=torch.float64).expand(2, 3, 3)
     torch.testing.assert_close(R @ R.transpose(-1, -2), identity, atol=1e-5, rtol=1e-5)
     torch.testing.assert_close(torch.linalg.det(R), torch.ones(2, device=device, dtype=R.dtype), atol=1e-5, rtol=1e-5)
-    # z_axis is back-of-camera in OpenGL convention: points from target to eye
-    expected_z = torch.tensor([[0.6, 0.0, 0.8], [0.0, 0.0, 1.0]], device=device, dtype=R.dtype)
-    torch.testing.assert_close(R[:, :, 2], expected_z, atol=1e-5, rtol=1e-5)
+    # columns are the camera axes: z is back-of-camera in OpenGL convention (points from target to eye), y is world
+    # up projected onto the image plane, and looking along the up axis the roll comes from world X
+    expected = torch.tensor(
+        [[[0.0, -0.8, 0.6], [1.0, 0.0, 0.0], [0.0, 0.6, 0.8]], [[0.0, 1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]],
+        device=device,
+        dtype=R.dtype,
+    )
+    torch.testing.assert_close(R, expected, atol=1e-5, rtol=1e-5)
 
 
 @pytest.mark.parametrize("device", test_devices())
